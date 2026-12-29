@@ -153,6 +153,10 @@ if RAILWAY_PUBLIC_DOMAIN:
     if railway_origin not in CORS_ALLOWED_ORIGINS:
         CORS_ALLOWED_ORIGINS.append(railway_origin)
 
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r'^https://shadowworks(?:-[a-z0-9-]+)?\.vercel\.app$',
+]
+
 CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = [
