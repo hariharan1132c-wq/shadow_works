@@ -8,19 +8,24 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'unsafe-dev-secret-key-replace-in-env')
-IS_RAILWAY = bool(os.getenv('RAILWAY_ENVIRONMENT') or os.getenv('RAILWAY_PROJECT_ID'))
+IS_RAILWAY = bool(
+    os.getenv('RAILWAY_ENVIRONMENT')
+    or os.getenv('RAILWAY_PROJECT_ID')
+    or os.getenv('RAILWAY_PUBLIC_DOMAIN')
+)
 DEBUG = os.getenv('DJANGO_DEBUG', 'False' if IS_RAILWAY else 'True').lower() in ('1', 'true', 'yes')
 
-ALLOWED_HOSTS = [
-    h.strip()
-    for h in os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
-    if h.strip()
-]
+if os.getenv('DJANGO_ALLOWED_HOSTS'):
+    ALLOWED_HOSTS = [h.strip() for h in os.getenv('DJANGO_ALLOWED_HOSTS').split(',') if h.strip()]
+elif IS_RAILWAY:
+    ALLOWED_HOSTS = ['*']
+else:
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+
 RAILWAY_PUBLIC_DOMAIN = os.getenv('RAILWAY_PUBLIC_DOMAIN', '').strip()
-if RAILWAY_PUBLIC_DOMAIN and RAILWAY_PUBLIC_DOMAIN not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(RAILWAY_PUBLIC_DOMAIN)
-if IS_RAILWAY and '.up.railway.app' not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append('.up.railway.app')
+for host in (RAILWAY_PUBLIC_DOMAIN, 'healthcheck.railway.app', '.up.railway.app', '.railway.app'):
+    if host and '*' not in ALLOWED_HOSTS and host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(host)
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -79,25 +84,27 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
 
-# PostgreSQL Primary Database (uses Railway DATABASE_URL when deployed, local POSTGRES_* otherwise)
+# PostgreSQL Primary Database (Railway DATABASE_URL -> PG* vars -> local POSTGRES_*)
 DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
+DB_SSL_REQUIRE = os.getenv('DB_SSL_REQUIRE', 'False').lower() in ('1', 'true', 'yes')
+
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.parse(
             DATABASE_URL,
             conn_max_age=0,
-            ssl_require=IS_RAILWAY,
+            ssl_require=DB_SSL_REQUIRE,
         )
     }
 else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.getenv('POSTGRES_DB', 'shadow_works'),
-            'USER': os.getenv('POSTGRES_USER', 'postgres'),
-            'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'postgres'),
-            'HOST': os.getenv('POSTGRES_HOST', '127.0.0.1'),
-            'PORT': os.getenv('POSTGRES_PORT', '5432'),
+            'NAME': os.getenv('PGDATABASE') or os.getenv('POSTGRES_DB', 'shadow_works'),
+            'USER': os.getenv('PGUSER') or os.getenv('POSTGRES_USER', 'postgres'),
+            'PASSWORD': os.getenv('PGPASSWORD') or os.getenv('POSTGRES_PASSWORD', 'postgres'),
+            'HOST': os.getenv('PGHOST') or os.getenv('POSTGRES_HOST', '127.0.0.1'),
+            'PORT': os.getenv('PGPORT') or os.getenv('POSTGRES_PORT', '5432'),
             'CONN_MAX_AGE': 0,
         }
     }

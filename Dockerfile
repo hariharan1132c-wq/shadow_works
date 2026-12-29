@@ -29,4 +29,4 @@ RUN python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py init_admin && exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --timeout 60"]
+CMD ["sh", "-c", "for i in 1 2 3 4 5; do python manage.py migrate --noinput && break || (echo 'Waiting for database...' && sleep 3); done && python manage.py migrate --noinput && python manage.py init_admin && exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --timeout 60"]
