@@ -397,3 +397,13 @@ class ShadowWorksAPITests(APITestCase):
             ).status_code,
             status.HTTP_401_UNAUTHORIZED,
         )
+
+    def test_health_and_spa_routes(self):
+        health_res = self.client.get('/api/v1/health/')
+        self.assertEqual(health_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(health_res.data['status'], 'ok')
+
+        root_res = self.client.get('/')
+        self.assertEqual(root_res.status_code, status.HTTP_200_OK)
+        spa_res = self.client.get('/admin/overview')
+        self.assertEqual(spa_res.status_code, status.HTTP_200_OK)

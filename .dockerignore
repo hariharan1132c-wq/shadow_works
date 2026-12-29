@@ -1,0 +1,13 @@
+.git
+.gitignore
+backend/.venv
+backend/.env
+backend/staticfiles
+backend/media
+backend/**/__pycache__
+frontend/node_modules
+frontend/dist
+*.pyc
+*.log
+.DS_Store
+Thumbs.db
